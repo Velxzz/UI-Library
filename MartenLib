@@ -1,0 +1,664 @@
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local TweenService = game:GetService("TweenService")
+local LocalPlayer = Players.LocalPlayer
+
+local Library = {}
+
+local function addCorner(inst, radius)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius or 8)
+	c.Parent = inst
+	return c
+end
+
+local function addStroke(inst, color, thickness, transparency)
+	local s = Instance.new("UIStroke")
+	s.Color = color or Color3.fromRGB(105, 138, 182)
+	s.Thickness = thickness or 1.1
+	s.Transparency = transparency or 0.42
+	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	s.Parent = inst
+	return s
+end
+
+local function addTextConstraint(textObj, minSize, maxSize)
+	if not textObj or (not textObj:IsA("TextLabel") and not textObj:IsA("TextButton") and not textObj:IsA("TextBox")) then
+		return
+	end
+	local constraint = Instance.new("UITextSizeConstraint")
+	constraint.MinTextSize = minSize or 8
+	constraint.MaxTextSize = maxSize or (textObj.TextSize or 14)
+	constraint.Parent = textObj
+end
+
+local function makeDraggable(dragHandle, targetFrame, lockChecker)
+	local dragging = false
+	local dragInput, dragStart, startPos
+
+	dragHandle.InputBegan:Connect(function(input)
+		if lockChecker and lockChecker() then return end
+		if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+			dragging = true
+			dragStart = input.Position
+			startPos = targetFrame.Position
+			input.Changed:Connect(function()
+				if input.UserInputState == Enum.UserInputState.End then
+					dragging = false
+				end
+			end)
+		end
+	end)
+
+	dragHandle.InputChanged:Connect(function(input)
+		if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+			dragInput = input
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+		if lockChecker and lockChecker() then return end
+		if input == dragInput and dragging then
+			local delta = input.Position - dragStart
+			targetFrame.Position = UDim2.new(
+				startPos.X.Scale,
+				startPos.X.Offset + delta.X,
+				startPos.Y.Scale,
+				startPos.Y.Offset + delta.Y
+			)
+		end
+	end)
+end
+
+function Library:CreateWindow(config)
+	config = config or {}
+	local logoId = config.Logo or ""
+	local guiName = config.Name or "TemplateUILib"
+	local isLocked = config.Locked or false
+
+	local parentContainer
+	if gethui then
+		parentContainer = gethui()
+	else
+		local ok, core = pcall(function() return game:GetService("CoreGui") end)
+		parentContainer = (ok and core) or LocalPlayer:WaitForChild("PlayerGui")
+	end
+
+	local oldGui = parentContainer:FindFirstChild(guiName)
+	if oldGui then oldGui:Destroy() end
+
+	local screenGui = Instance.new("ScreenGui")
+	screenGui.Name = guiName
+	screenGui.ResetOnSpawn = false
+	screenGui.DisplayOrder = 10
+	screenGui.IgnoreGuiInset = true
+	screenGui.Parent = parentContainer
+
+	local screenScale = Instance.new("UIScale")
+	screenScale.Scale = 1
+	screenScale.Parent = screenGui
+
+	local menuPill = Instance.new("TextButton")
+	menuPill.Name = "MenuPill"
+	menuPill.Size = UDim2.new(0, 130, 0, 38)
+	menuPill.Position = UDim2.new(0.5, -65, 0, 26)
+	menuPill.BackgroundColor3 = Color3.fromRGB(22, 24, 29)
+	menuPill.BorderSizePixel = 0
+	menuPill.Text = "    Menu"
+	menuPill.TextColor3 = Color3.fromRGB(255, 255, 255)
+	menuPill.Font = Enum.Font.GothamBold
+	menuPill.TextSize = 15
+	menuPill.Active = true
+	menuPill.Parent = screenGui
+	addCorner(menuPill, 19)
+	addStroke(menuPill, Color3.fromRGB(115, 148, 192), 1.3, 0.32)
+	addTextConstraint(menuPill, 11, 16)
+
+	local pillLogo = Instance.new("ImageLabel")
+	pillLogo.Size = UDim2.new(0, 22, 0, 22)
+	pillLogo.Position = UDim2.new(0, 16, 0.5, -11)
+	pillLogo.BackgroundTransparency = 1
+	pillLogo.Image = logoId
+	pillLogo.ImageColor3 = Color3.fromRGB(255, 255, 255)
+	pillLogo.ScaleType = Enum.ScaleType.Fit
+	pillLogo.Parent = menuPill
+
+	local mainFrame = Instance.new("Frame")
+	mainFrame.Name = "MainFrame"
+	mainFrame.Size = UDim2.new(0, 560, 0, 320)
+	mainFrame.Position = UDim2.new(0.5, -280, 0.5, -135)
+	mainFrame.BackgroundColor3 = Color3.fromRGB(18, 20, 24)
+	mainFrame.BorderSizePixel = 0
+	mainFrame.Active = true
+	mainFrame.Visible = (config.Visible ~= false)
+	mainFrame.Parent = screenGui
+	addCorner(mainFrame, 14)
+	addStroke(mainFrame, Color3.fromRGB(112, 146, 190), 1.5, 0.3)
+
+	local frameScale = Instance.new("UIScale")
+	frameScale.Scale = 1
+	frameScale.Parent = mainFrame
+
+	makeDraggable(mainFrame, mainFrame, function()
+		return isLocked
+	end)
+
+	local sidebar = Instance.new("Frame")
+	sidebar.Name = "Sidebar"
+	sidebar.Size = UDim2.new(0, 142, 1, 0)
+	sidebar.BackgroundColor3 = Color3.fromRGB(22, 24, 29)
+	sidebar.BorderSizePixel = 0
+	sidebar.Parent = mainFrame
+	addCorner(sidebar, 14)
+	addStroke(sidebar, Color3.fromRGB(75, 90, 112), 1, 0.5)
+
+	local brandLogo = Instance.new("ImageLabel")
+	brandLogo.Name = "BrandLogo"
+	brandLogo.Size = UDim2.new(0, 56, 0, 56)
+	brandLogo.Position = UDim2.new(0.5, -28, 0, 14)
+	brandLogo.BackgroundTransparency = 1
+	brandLogo.Image = logoId
+	brandLogo.ImageColor3 = Color3.fromRGB(255, 255, 255)
+	brandLogo.ScaleType = Enum.ScaleType.Fit
+	brandLogo.Parent = sidebar
+
+	local tabList = Instance.new("Frame")
+	tabList.Size = UDim2.new(1, -16, 1, -82)
+	tabList.Position = UDim2.new(0, 8, 0, 76)
+	tabList.BackgroundTransparency = 1
+	tabList.Parent = sidebar
+
+	local tabLayout = Instance.new("UIListLayout")
+	tabLayout.SortOrder = Enum.SortOrder.LayoutOrder
+	tabLayout.Padding = UDim.new(0, 6)
+	tabLayout.Parent = tabList
+
+	local contentPanel = Instance.new("Frame")
+	contentPanel.Name = "ContentPanel"
+	contentPanel.Size = UDim2.new(1, -158, 1, -20)
+	contentPanel.Position = UDim2.new(0, 150, 0, 10)
+	contentPanel.BackgroundColor3 = Color3.fromRGB(23, 25, 30)
+	contentPanel.BorderSizePixel = 0
+	contentPanel.Parent = mainFrame
+	addCorner(contentPanel, 10)
+	addStroke(contentPanel, Color3.fromRGB(78, 95, 118), 1, 0.48)
+
+	local tabs = {}
+	local tabButtons = {}
+	local firstTabName = nil
+
+	local function selectTab(name)
+		for tName, page in pairs(tabs) do
+			page.Visible = (tName == name)
+			local btn = tabButtons[tName]
+			if btn then
+				local active = (tName == name)
+				btn.BackgroundColor3 = active and Color3.fromRGB(58, 74, 102) or Color3.fromRGB(30, 33, 40)
+				btn.TextColor3 = active and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(175, 182, 194)
+			end
+		end
+	end
+
+	menuPill.MouseButton1Click:Connect(function()
+		mainFrame.Visible = not mainFrame.Visible
+	end)
+
+	local function updateScale()
+		local cam = workspace.CurrentCamera
+		local vp = (cam and cam.ViewportSize) or screenGui.AbsoluteSize
+		if vp.X <= 0 or vp.Y <= 0 then return end
+		local minDim = math.min(vp.X, vp.Y)
+		local sScale = math.clamp(minDim / 480, 0.72, 1.35)
+		screenScale.Scale = sScale
+
+		local effX = vp.X / sScale
+		local effY = vp.Y / sScale
+		local fitX = (effX * 0.88) / 560
+		local fitY = (effY * 0.76) / 320
+		frameScale.Scale = math.clamp(math.min(fitX, fitY, 1.1), 0.45, 1.1)
+	end
+
+	updateScale()
+	if workspace.CurrentCamera then
+		workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
+	end
+
+	local windowObj = {}
+	local tabOrderCounter = 1
+
+	function windowObj:SetLocked(state)
+		isLocked = (state == true)
+	end
+
+	function windowObj:SetVisible(state)
+		mainFrame.Visible = (state == true)
+	end
+
+	function windowObj:SetLogo(newLogoId)
+		logoId = newLogoId or ""
+		pillLogo.Image = logoId
+		brandLogo.Image = logoId
+	end
+
+	function windowObj:Destroy()
+		screenGui:Destroy()
+	end
+
+	function windowObj:CreateTab(tabConfig)
+		tabConfig = type(tabConfig) == "string" and { Name = tabConfig } or (tabConfig or {})
+		local name = tabConfig.Name or ("Tab " .. tabOrderCounter)
+		local isExit = tabConfig.IsExit == true
+
+		local btn = Instance.new("TextButton")
+		btn.Size = UDim2.new(1, 0, 0, 30)
+		btn.BackgroundColor3 = Color3.fromRGB(30, 33, 40)
+		btn.BorderSizePixel = 0
+		btn.Text = "   " .. name
+		btn.TextColor3 = Color3.fromRGB(175, 182, 194)
+		btn.TextXAlignment = Enum.TextXAlignment.Left
+		btn.Font = Enum.Font.GothamMedium
+		btn.TextSize = 12
+		btn.LayoutOrder = tabOrderCounter
+		tabOrderCounter += 1
+		btn.Parent = tabList
+		addCorner(btn, 7)
+		addStroke(btn, Color3.fromRGB(95, 115, 145), 1, 0.62)
+		addTextConstraint(btn, 9, 13)
+
+		local page = Instance.new("ScrollingFrame")
+		page.Size = UDim2.new(1, -18, 1, -18)
+		page.Position = UDim2.new(0, 9, 0, 9)
+		page.BackgroundTransparency = 1
+		page.BorderSizePixel = 0
+		page.ScrollBarThickness = 3
+		page.CanvasSize = UDim2.new(0, 0, 0, 0)
+		page.Visible = false
+		page.Parent = contentPanel
+
+		local layout = Instance.new("UIListLayout")
+		layout.SortOrder = Enum.SortOrder.LayoutOrder
+		layout.Padding = UDim.new(0, 8)
+		layout.Parent = page
+
+		layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+			page.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y + 12)
+		end)
+
+		tabs[name] = page
+		tabButtons[name] = btn
+
+		if not isExit and not firstTabName then
+			firstTabName = name
+			selectTab(name)
+		end
+
+		btn.MouseButton1Click:Connect(function()
+			if isExit then
+				if type(tabConfig.Callback) == "function" then
+					tabConfig.Callback()
+				end
+				mainFrame.Visible = false
+				return
+			end
+			selectTab(name)
+			if type(tabConfig.Callback) == "function" then
+				tabConfig.Callback()
+			end
+		end)
+
+		local tabObj = {}
+		local itemOrder = 1
+
+		function tabObj:CreateSection(titleText)
+			local wrap = Instance.new("Frame")
+			wrap.Size = UDim2.new(1, -4, 0, 22)
+			wrap.BackgroundTransparency = 1
+			wrap.LayoutOrder = itemOrder
+			itemOrder += 1
+			wrap.Parent = page
+
+			local lbl = Instance.new("TextLabel")
+			lbl.Size = UDim2.new(1, 0, 1, 0)
+			lbl.BackgroundTransparency = 1
+			lbl.Text = string.upper(titleText or "SECTION")
+			lbl.TextColor3 = Color3.fromRGB(190, 198, 210)
+			lbl.TextXAlignment = Enum.TextXAlignment.Left
+			lbl.Font = Enum.Font.GothamBold
+			lbl.TextSize = 11
+			lbl.Parent = wrap
+			addTextConstraint(lbl, 8, 12)
+
+			local line = Instance.new("Frame")
+			line.Size = UDim2.new(1, 0, 0, 1)
+			line.Position = UDim2.new(0, 0, 1, -1)
+			line.BackgroundColor3 = Color3.fromRGB(70, 82, 100)
+			line.BorderSizePixel = 0
+			line.Parent = wrap
+		end
+
+		function tabObj:CreateToggle(opts)
+			opts = opts or {}
+			local state = opts.Default == true
+			local callback = opts.Callback
+
+			local row = Instance.new("Frame")
+			row.Size = UDim2.new(1, -4, 0, 34)
+			row.BackgroundColor3 = Color3.fromRGB(28, 31, 37)
+			row.BorderSizePixel = 0
+			row.LayoutOrder = itemOrder
+			itemOrder += 1
+			row.Parent = page
+			addCorner(row, 8)
+			addStroke(row, Color3.fromRGB(78, 92, 112), 1, 0.55)
+
+			local lbl = Instance.new("TextLabel")
+			lbl.Size = UDim2.new(0.72, -12, 1, 0)
+			lbl.Position = UDim2.new(0, 12, 0, 0)
+			lbl.BackgroundTransparency = 1
+			lbl.Text = opts.Name or "Toggle"
+			lbl.TextColor3 = Color3.fromRGB(235, 238, 244)
+			lbl.TextXAlignment = Enum.TextXAlignment.Left
+			lbl.Font = Enum.Font.GothamMedium
+			lbl.TextSize = 13
+			lbl.Parent = row
+			addTextConstraint(lbl, 9, 14)
+
+			local pill = Instance.new("TextButton")
+			pill.Size = UDim2.new(0, 44, 0, 22)
+			pill.Position = UDim2.new(1, -54, 0.5, -11)
+			pill.BackgroundColor3 = state and Color3.fromRGB(85, 110, 145) or Color3.fromRGB(45, 49, 58)
+			pill.BorderSizePixel = 0
+			pill.Text = ""
+			pill.Parent = row
+			addCorner(pill, 11)
+			addStroke(pill, Color3.fromRGB(120, 140, 168), 1, 0.4)
+
+			local knob = Instance.new("Frame")
+			knob.Size = UDim2.new(0, 16, 0, 16)
+			knob.Position = state and UDim2.new(1, -19, 0.5, -8) or UDim2.new(0, 3, 0.5, -8)
+			knob.BackgroundColor3 = state and Color3.fromRGB(220, 232, 248) or Color3.fromRGB(140, 148, 160)
+			knob.BorderSizePixel = 0
+			knob.Parent = pill
+			addCorner(knob, 8)
+
+			local api = {}
+			function api:Set(val)
+				state = (val == true)
+				pill.BackgroundColor3 = state and Color3.fromRGB(85, 110, 145) or Color3.fromRGB(45, 49, 58)
+				knob.BackgroundColor3 = state and Color3.fromRGB(220, 232, 248) or Color3.fromRGB(140, 148, 160)
+				TweenService:Create(knob, TweenInfo.new(0.14), {
+					Position = state and UDim2.new(1, -19, 0.5, -8) or UDim2.new(0, 3, 0.5, -8)
+				}):Play()
+			end
+
+			function api:Get()
+				return state
+			end
+
+			pill.MouseButton1Click:Connect(function()
+				api:Set(not state)
+				if type(callback) == "function" then
+					callback(state)
+				end
+			end)
+
+			return api
+		end
+
+		function tabObj:CreateButtonRow(buttonsList)
+			buttonsList = buttonsList or {}
+			local row = Instance.new("Frame")
+			row.Size = UDim2.new(1, -4, 0, 34)
+			row.BackgroundTransparency = 1
+			row.LayoutOrder = itemOrder
+			itemOrder += 1
+			row.Parent = page
+
+			local hLayout = Instance.new("UIListLayout")
+			hLayout.FillDirection = Enum.FillDirection.Horizontal
+			hLayout.HorizontalAlignment = Enum.HorizontalAlignment.Center
+			hLayout.Padding = UDim.new(0, 10)
+			hLayout.Parent = row
+
+			local count = math.max(1, #buttonsList)
+			local widthScale = (1 - (0.02 * (count - 1))) / count
+
+			for _, bInfo in ipairs(buttonsList) do
+				local btn = Instance.new("TextButton")
+				btn.Size = UDim2.new(widthScale, 0, 1, 0)
+				btn.BackgroundColor3 = Color3.fromRGB(30, 33, 40)
+				btn.BorderSizePixel = 0
+				btn.Text = bInfo.Name or "Button"
+				btn.TextColor3 = Color3.fromRGB(235, 238, 244)
+				btn.Font = Enum.Font.GothamMedium
+				btn.TextSize = 13
+				btn.Parent = row
+				addCorner(btn, 8)
+				addStroke(btn, bInfo.StrokeColor or Color3.fromRGB(90, 112, 142), 1.1, 0.42)
+				addTextConstraint(btn, 9, 14)
+
+				btn.MouseButton1Click:Connect(function()
+					if type(bInfo.Callback) == "function" then
+						bInfo.Callback()
+					end
+				end)
+			end
+		end
+
+		function tabObj:CreateSlider(opts)
+			opts = opts or {}
+			local minVal = opts.Min or 0
+			local maxVal = opts.Max or 100
+			local value = math.clamp(opts.Default or minVal, minVal, maxVal)
+			local callback = opts.Callback
+
+			local card = Instance.new("Frame")
+			card.Size = UDim2.new(1, -4, 0, 44)
+			card.BackgroundColor3 = Color3.fromRGB(28, 31, 37)
+			card.BorderSizePixel = 0
+			card.LayoutOrder = itemOrder
+			itemOrder += 1
+			card.Parent = page
+			addCorner(card, 8)
+			addStroke(card, Color3.fromRGB(78, 92, 112), 1, 0.55)
+
+			local title = Instance.new("TextLabel")
+			title.Size = UDim2.new(0.6, -12, 0, 18)
+			title.Position = UDim2.new(0, 12, 0, 3)
+			title.BackgroundTransparency = 1
+			title.Text = opts.Name or "Slider"
+			title.TextColor3 = Color3.fromRGB(235, 238, 244)
+			title.TextXAlignment = Enum.TextXAlignment.Left
+			title.Font = Enum.Font.GothamMedium
+			title.TextSize = 12
+			title.Parent = card
+			addTextConstraint(title, 8, 13)
+
+			local valLbl = Instance.new("TextLabel")
+			valLbl.Size = UDim2.new(0.35, -12, 0, 18)
+			valLbl.Position = UDim2.new(0.65, 0, 0, 3)
+			valLbl.BackgroundTransparency = 1
+			valLbl.Text = tostring(value)
+			valLbl.TextColor3 = Color3.fromRGB(185, 192, 204)
+			valLbl.TextXAlignment = Enum.TextXAlignment.Right
+			valLbl.Font = Enum.Font.GothamMedium
+			valLbl.TextSize = 12
+			valLbl.Parent = card
+			addTextConstraint(valLbl, 8, 13)
+
+			local barBg = Instance.new("TextButton")
+			barBg.Size = UDim2.new(1, -24, 0, 6)
+			barBg.Position = UDim2.new(0, 12, 1, -15)
+			barBg.BackgroundColor3 = Color3.fromRGB(52, 58, 68)
+			barBg.BorderSizePixel = 0
+			barBg.Text = ""
+			barBg.Parent = card
+			addCorner(barBg, 3)
+
+			local fill = Instance.new("Frame")
+			local initAlpha = (maxVal > minVal) and ((value - minVal) / (maxVal - minVal)) or 0
+			fill.Size = UDim2.new(math.clamp(initAlpha, 0, 1), 0, 1, 0)
+			fill.BackgroundColor3 = Color3.fromRGB(130, 158, 198)
+			fill.BorderSizePixel = 0
+			fill.Parent = barBg
+			addCorner(fill, 3)
+
+			local api = {}
+			function api:Set(newVal)
+				value = math.clamp(newVal, minVal, maxVal)
+				local alpha = (maxVal > minVal) and ((value - minVal) / (maxVal - minVal)) or 0
+				fill.Size = UDim2.new(math.clamp(alpha, 0, 1), 0, 1, 0)
+				valLbl.Text = tostring(math.floor(value * 100) / 100)
+			end
+
+			function api:Get()
+				return value
+			end
+
+			local sliding = false
+			local function updateFromInput(posX)
+				local rel = math.clamp((posX - barBg.AbsolutePosition.X) / math.max(1, barBg.AbsoluteSize.X), 0, 1)
+				local raw = minVal + (maxVal - minVal) * rel
+				if opts.Integer then
+					raw = math.floor(raw + 0.5)
+				end
+				api:Set(raw)
+				if type(callback) == "function" then
+					callback(value)
+				end
+			end
+
+			barBg.InputBegan:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					sliding = true
+					updateFromInput(input.Position.X)
+				end
+			end)
+
+			UserInputService.InputChanged:Connect(function(input)
+				if sliding and (input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch) then
+					updateFromInput(input.Position.X)
+				end
+			end)
+
+			UserInputService.InputEnded:Connect(function(input)
+				if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+					sliding = false
+				end
+			end)
+
+			return api
+		end
+
+		function tabObj:CreateTextBox(opts)
+			opts = opts or {}
+			local box = Instance.new("TextBox")
+			box.Size = UDim2.new(1, -4, 0, 32)
+			box.BackgroundColor3 = Color3.fromRGB(32, 35, 42)
+			box.BorderSizePixel = 0
+			box.LayoutOrder = itemOrder
+			itemOrder += 1
+			box.PlaceholderText = opts.Placeholder or "Enter text..."
+			box.PlaceholderColor3 = Color3.fromRGB(150, 158, 170)
+			box.Text = opts.Default or ""
+			box.TextColor3 = Color3.fromRGB(240, 243, 248)
+			box.Font = Enum.Font.Gotham
+			box.TextSize = 11
+			box.Parent = page
+			addCorner(box, 7)
+			addStroke(box, Color3.fromRGB(80, 95, 115), 1, 0.5)
+
+			box.FocusLost:Connect(function(enterPressed)
+				if type(opts.Callback) == "function" then
+					opts.Callback(box.Text, enterPressed)
+				end
+			end)
+
+			return box
+		end
+
+		function tabObj:CreateDropdown(opts)
+			opts = opts or {}
+			local options = opts.Options or {}
+			local callback = opts.Callback
+
+			local headerBtn = Instance.new("TextButton")
+			headerBtn.Size = UDim2.new(1, -4, 0, 30)
+			headerBtn.BackgroundColor3 = Color3.fromRGB(32, 35, 42)
+			headerBtn.BorderSizePixel = 0
+			headerBtn.LayoutOrder = itemOrder
+			itemOrder += 1
+			headerBtn.Text = "  ▶  " .. (opts.Name or "Dropdown")
+			headerBtn.TextColor3 = Color3.fromRGB(235, 238, 245)
+			headerBtn.TextXAlignment = Enum.TextXAlignment.Left
+			headerBtn.Font = Enum.Font.GothamBold
+			headerBtn.TextSize = 11
+			headerBtn.Parent = page
+			addCorner(headerBtn, 7)
+			addStroke(headerBtn, Color3.fromRGB(82, 96, 118), 1, 0.5)
+
+			local container = Instance.new("Frame")
+			container.Size = UDim2.new(1, -4, 0, 0)
+			container.BackgroundTransparency = 1
+			container.ClipsDescendants = true
+			container.Visible = false
+			container.LayoutOrder = itemOrder
+			itemOrder += 1
+			container.Parent = page
+
+			local list = Instance.new("UIListLayout")
+			list.Padding = UDim.new(0, 4)
+			list.Parent = container
+
+			local expanded = false
+			for _, optText in ipairs(options) do
+				local itemBtn = Instance.new("TextButton")
+				itemBtn.Size = UDim2.new(1, 0, 0, 24)
+				itemBtn.BackgroundColor3 = Color3.fromRGB(27, 29, 35)
+				itemBtn.BorderSizePixel = 0
+				itemBtn.Text = tostring(optText)
+				itemBtn.TextColor3 = Color3.fromRGB(215, 220, 230)
+				itemBtn.Font = Enum.Font.GothamMedium
+				itemBtn.TextSize = 10
+				itemBtn.Parent = container
+				addCorner(itemBtn, 6)
+
+				itemBtn.MouseButton1Click:Connect(function()
+					headerBtn.Text = (expanded and "  ▼  " or "  ▶  ") .. (opts.Name or "Dropdown") .. " (" .. tostring(optText) .. ")"
+					if type(callback) == "function" then
+						callback(optText)
+					end
+				end)
+			end
+
+			headerBtn.MouseButton1Click:Connect(function()
+				expanded = not expanded
+				headerBtn.Text = (expanded and "  ▼  " or "  ▶  ") .. (opts.Name or "Dropdown")
+				container.Visible = expanded
+				container.Size = UDim2.new(1, -4, 0, expanded and (#options * 28) or 0)
+			end)
+		end
+
+		function tabObj:CreateLabel(textStr)
+			local lbl = Instance.new("TextLabel")
+			lbl.Size = UDim2.new(1, -4, 0, 20)
+			lbl.BackgroundTransparency = 1
+			lbl.LayoutOrder = itemOrder
+			itemOrder += 1
+			lbl.Text = textStr or ""
+			lbl.TextColor3 = Color3.fromRGB(165, 174, 188)
+			lbl.TextXAlignment = Enum.TextXAlignment.Left
+			lbl.Font = Enum.Font.GothamMedium
+			lbl.TextSize = 11
+			lbl.Parent = page
+			addTextConstraint(lbl, 8, 12)
+			return lbl
+		end
+
+		return tabObj
+	end
+
+	return windowObj
+end
+
+return Library

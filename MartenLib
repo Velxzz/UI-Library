@@ -1,9 +1,24 @@
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local UserInputService = game:GetService("UserInputService")
 local TweenService = game:GetService("TweenService")
 local LocalPlayer = Players.LocalPlayer
 
 local Library = {}
+
+local PALETTE = {
+	BgMain = Color3.fromRGB(16, 20, 28),
+	BgSidebar = Color3.fromRGB(20, 25, 35),
+	BgContent = Color3.fromRGB(22, 27, 38),
+	BgCard = Color3.fromRGB(28, 34, 48),
+	BgCardHover = Color3.fromRGB(35, 43, 60),
+	TextPrimary = Color3.fromRGB(242, 247, 255),
+	TextSecondary = Color3.fromRGB(172, 188, 214),
+	BlueBright = Color3.fromRGB(90, 210, 255),
+	BlueElectric = Color3.fromRGB(45, 135, 255),
+	BlueRoyal = Color3.fromRGB(25, 85, 215),
+	BlueIce = Color3.fromRGB(155, 232, 255)
+}
 
 local function addCorner(inst, radius)
 	local c = Instance.new("UICorner")
@@ -14,12 +29,56 @@ end
 
 local function addStroke(inst, color, thickness, transparency)
 	local s = Instance.new("UIStroke")
-	s.Color = color or Color3.fromRGB(105, 138, 182)
-	s.Thickness = thickness or 1.1
-	s.Transparency = transparency or 0.42
+	s.Color = color or PALETTE.BlueElectric
+	s.Thickness = thickness or 1.2
+	s.Transparency = transparency or 0.35
 	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
 	s.Parent = inst
 	return s
+end
+
+-- Outline gradasi 4 titik biru yang berputar mengelilingi elemen
+local function addRotatingBlueOutline(inst, thickness, speedDegPerSec, transparency)
+	local stroke = Instance.new("UIStroke")
+	stroke.Thickness = thickness or 2
+	stroke.Transparency = transparency or 0.08
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.LineJoinMode = Enum.LineJoinMode.Round
+	stroke.Color = Color3.fromRGB(255, 255, 255)
+	stroke.Parent = inst
+
+	local grad = Instance.new("UIGradient")
+	grad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0.00, PALETTE.BlueIce),
+		ColorSequenceKeypoint.new(0.33, PALETTE.BlueBright),
+		ColorSequenceKeypoint.new(0.67, PALETTE.BlueElectric),
+		ColorSequenceKeypoint.new(1.00, PALETTE.BlueRoyal)
+	})
+	grad.Rotation = 0
+	grad.Parent = stroke
+
+	local speed = speedDegPerSec or 75
+	local conn
+	conn = RunService.RenderStepped:Connect(function(dt)
+		if not inst or not inst.Parent then
+			if conn then conn:Disconnect() end
+			return
+		end
+		grad.Rotation = (grad.Rotation + speed * dt) % 360
+	end)
+
+	return stroke, grad
+end
+
+local function addSoftPanelGradient(inst, c1, c2, rot)
+	local g = Instance.new("UIGradient")
+	g.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0, c1 or Color3.fromRGB(32, 42, 62)),
+		ColorSequenceKeypoint.new(1, c2 or Color3.fromRGB(18, 22, 32))
+	})
+	g.Rotation = rot or 135
+	g.Parent = inst
+	return g
 end
 
 local function addTextConstraint(textObj, minSize, maxSize)
@@ -73,8 +132,9 @@ end
 function Library:CreateWindow(config)
 	config = config or {}
 	local logoId = config.Logo or ""
-	local guiName = config.Name or "TemplateUILib"
+	local guiName = config.Name or "MartenUILib"
 	local isLocked = config.Locked or false
+	local outlineSpeed = config.OutlineSpeed or 80
 
 	local parentContainer
 	if gethui then
@@ -98,20 +158,22 @@ function Library:CreateWindow(config)
 	screenScale.Scale = 1
 	screenScale.Parent = screenGui
 
+	-- Top Pill Toggle ("Menu")
 	local menuPill = Instance.new("TextButton")
 	menuPill.Name = "MenuPill"
-	menuPill.Size = UDim2.new(0, 130, 0, 38)
-	menuPill.Position = UDim2.new(0.5, -65, 0, 26)
-	menuPill.BackgroundColor3 = Color3.fromRGB(22, 24, 29)
+	menuPill.Size = UDim2.new(0, 134, 0, 38)
+	menuPill.Position = UDim2.new(0.5, -67, 0, 26)
+	menuPill.BackgroundColor3 = PALETTE.BgSidebar
 	menuPill.BorderSizePixel = 0
 	menuPill.Text = "    Menu"
-	menuPill.TextColor3 = Color3.fromRGB(255, 255, 255)
+	menuPill.TextColor3 = PALETTE.TextPrimary
 	menuPill.Font = Enum.Font.GothamBold
 	menuPill.TextSize = 15
 	menuPill.Active = true
 	menuPill.Parent = screenGui
 	addCorner(menuPill, 19)
-	addStroke(menuPill, Color3.fromRGB(115, 148, 192), 1.3, 0.32)
+	addSoftPanelGradient(menuPill, Color3.fromRGB(36, 48, 72), Color3.fromRGB(18, 22, 32), 90)
+	addRotatingBlueOutline(menuPill, 1.6, outlineSpeed, 0.15)
 	addTextConstraint(menuPill, 11, 16)
 
 	local pillLogo = Instance.new("ImageLabel")
@@ -123,17 +185,19 @@ function Library:CreateWindow(config)
 	pillLogo.ScaleType = Enum.ScaleType.Fit
 	pillLogo.Parent = menuPill
 
+	-- Main Window
 	local mainFrame = Instance.new("Frame")
 	mainFrame.Name = "MainFrame"
 	mainFrame.Size = UDim2.new(0, 560, 0, 320)
 	mainFrame.Position = UDim2.new(0.5, -280, 0.5, -135)
-	mainFrame.BackgroundColor3 = Color3.fromRGB(18, 20, 24)
+	mainFrame.BackgroundColor3 = PALETTE.BgMain
 	mainFrame.BorderSizePixel = 0
 	mainFrame.Active = true
 	mainFrame.Visible = (config.Visible ~= false)
 	mainFrame.Parent = screenGui
 	addCorner(mainFrame, 14)
-	addStroke(mainFrame, Color3.fromRGB(112, 146, 190), 1.5, 0.3)
+	addSoftPanelGradient(mainFrame, Color3.fromRGB(28, 36, 54), Color3.fromRGB(14, 17, 24), 135)
+	addRotatingBlueOutline(mainFrame, 2, outlineSpeed, 0.05)
 
 	local frameScale = Instance.new("UIScale")
 	frameScale.Scale = 1
@@ -143,14 +207,16 @@ function Library:CreateWindow(config)
 		return isLocked
 	end)
 
+	-- Sidebar
 	local sidebar = Instance.new("Frame")
 	sidebar.Name = "Sidebar"
 	sidebar.Size = UDim2.new(0, 142, 1, 0)
-	sidebar.BackgroundColor3 = Color3.fromRGB(22, 24, 29)
+	sidebar.BackgroundColor3 = PALETTE.BgSidebar
 	sidebar.BorderSizePixel = 0
 	sidebar.Parent = mainFrame
 	addCorner(sidebar, 14)
-	addStroke(sidebar, Color3.fromRGB(75, 90, 112), 1, 0.5)
+	addSoftPanelGradient(sidebar, Color3.fromRGB(34, 45, 68), Color3.fromRGB(18, 22, 31), 180)
+	addStroke(sidebar, PALETTE.BlueElectric, 1, 0.45)
 
 	local brandLogo = Instance.new("ImageLabel")
 	brandLogo.Name = "BrandLogo"
@@ -173,15 +239,17 @@ function Library:CreateWindow(config)
 	tabLayout.Padding = UDim.new(0, 6)
 	tabLayout.Parent = tabList
 
+	-- Content Panel
 	local contentPanel = Instance.new("Frame")
 	contentPanel.Name = "ContentPanel"
 	contentPanel.Size = UDim2.new(1, -158, 1, -20)
 	contentPanel.Position = UDim2.new(0, 150, 0, 10)
-	contentPanel.BackgroundColor3 = Color3.fromRGB(23, 25, 30)
+	contentPanel.BackgroundColor3 = PALETTE.BgContent
 	contentPanel.BorderSizePixel = 0
 	contentPanel.Parent = mainFrame
 	addCorner(contentPanel, 10)
-	addStroke(contentPanel, Color3.fromRGB(78, 95, 118), 1, 0.48)
+	addSoftPanelGradient(contentPanel, Color3.fromRGB(30, 39, 58), Color3.fromRGB(19, 23, 33), 145)
+	addStroke(contentPanel, PALETTE.BlueBright, 1, 0.48)
 
 	local tabs = {}
 	local tabButtons = {}
@@ -193,8 +261,10 @@ function Library:CreateWindow(config)
 			local btn = tabButtons[tName]
 			if btn then
 				local active = (tName == name)
-				btn.BackgroundColor3 = active and Color3.fromRGB(58, 74, 102) or Color3.fromRGB(30, 33, 40)
-				btn.TextColor3 = active and Color3.fromRGB(255, 255, 255) or Color3.fromRGB(175, 182, 194)
+				TweenService:Create(btn, TweenInfo.new(0.16), {
+					BackgroundColor3 = active and Color3.fromRGB(48, 108, 196) or PALETTE.BgCard,
+					TextColor3 = active and PALETTE.TextPrimary or PALETTE.TextSecondary
+				}):Play()
 			end
 		end
 	end
@@ -251,10 +321,10 @@ function Library:CreateWindow(config)
 
 		local btn = Instance.new("TextButton")
 		btn.Size = UDim2.new(1, 0, 0, 30)
-		btn.BackgroundColor3 = Color3.fromRGB(30, 33, 40)
+		btn.BackgroundColor3 = PALETTE.BgCard
 		btn.BorderSizePixel = 0
 		btn.Text = "   " .. name
-		btn.TextColor3 = Color3.fromRGB(175, 182, 194)
+		btn.TextColor3 = PALETTE.TextSecondary
 		btn.TextXAlignment = Enum.TextXAlignment.Left
 		btn.Font = Enum.Font.GothamMedium
 		btn.TextSize = 12
@@ -262,7 +332,7 @@ function Library:CreateWindow(config)
 		tabOrderCounter += 1
 		btn.Parent = tabList
 		addCorner(btn, 7)
-		addStroke(btn, Color3.fromRGB(95, 115, 145), 1, 0.62)
+		addStroke(btn, PALETTE.BlueBright, 1, 0.55)
 		addTextConstraint(btn, 9, 13)
 
 		local page = Instance.new("ScrollingFrame")
@@ -271,6 +341,7 @@ function Library:CreateWindow(config)
 		page.BackgroundTransparency = 1
 		page.BorderSizePixel = 0
 		page.ScrollBarThickness = 3
+		page.ScrollBarImageColor3 = PALETTE.BlueBright
 		page.CanvasSize = UDim2.new(0, 0, 0, 0)
 		page.Visible = false
 		page.Parent = contentPanel
@@ -321,7 +392,7 @@ function Library:CreateWindow(config)
 			lbl.Size = UDim2.new(1, 0, 1, 0)
 			lbl.BackgroundTransparency = 1
 			lbl.Text = string.upper(titleText or "SECTION")
-			lbl.TextColor3 = Color3.fromRGB(190, 198, 210)
+			lbl.TextColor3 = PALETTE.BlueIce
 			lbl.TextXAlignment = Enum.TextXAlignment.Left
 			lbl.Font = Enum.Font.GothamBold
 			lbl.TextSize = 11
@@ -331,7 +402,8 @@ function Library:CreateWindow(config)
 			local line = Instance.new("Frame")
 			line.Size = UDim2.new(1, 0, 0, 1)
 			line.Position = UDim2.new(0, 0, 1, -1)
-			line.BackgroundColor3 = Color3.fromRGB(70, 82, 100)
+			line.BackgroundColor3 = PALETTE.BlueElectric
+			line.BackgroundTransparency = 0.45
 			line.BorderSizePixel = 0
 			line.Parent = wrap
 		end
@@ -343,20 +415,21 @@ function Library:CreateWindow(config)
 
 			local row = Instance.new("Frame")
 			row.Size = UDim2.new(1, -4, 0, 34)
-			row.BackgroundColor3 = Color3.fromRGB(28, 31, 37)
+			row.BackgroundColor3 = PALETTE.BgCard
 			row.BorderSizePixel = 0
 			row.LayoutOrder = itemOrder
 			itemOrder += 1
 			row.Parent = page
 			addCorner(row, 8)
-			addStroke(row, Color3.fromRGB(78, 92, 112), 1, 0.55)
+			addSoftPanelGradient(row, Color3.fromRGB(36, 46, 66), Color3.fromRGB(24, 29, 41), 90)
+			addStroke(row, PALETTE.BlueBright, 1, 0.5)
 
 			local lbl = Instance.new("TextLabel")
 			lbl.Size = UDim2.new(0.72, -12, 1, 0)
 			lbl.Position = UDim2.new(0, 12, 0, 0)
 			lbl.BackgroundTransparency = 1
 			lbl.Text = opts.Name or "Toggle"
-			lbl.TextColor3 = Color3.fromRGB(235, 238, 244)
+			lbl.TextColor3 = PALETTE.TextPrimary
 			lbl.TextXAlignment = Enum.TextXAlignment.Left
 			lbl.Font = Enum.Font.GothamMedium
 			lbl.TextSize = 13
@@ -366,17 +439,17 @@ function Library:CreateWindow(config)
 			local pill = Instance.new("TextButton")
 			pill.Size = UDim2.new(0, 44, 0, 22)
 			pill.Position = UDim2.new(1, -54, 0.5, -11)
-			pill.BackgroundColor3 = state and Color3.fromRGB(85, 110, 145) or Color3.fromRGB(45, 49, 58)
+			pill.BackgroundColor3 = state and PALETTE.BlueElectric or Color3.fromRGB(42, 49, 64)
 			pill.BorderSizePixel = 0
 			pill.Text = ""
 			pill.Parent = row
 			addCorner(pill, 11)
-			addStroke(pill, Color3.fromRGB(120, 140, 168), 1, 0.4)
+			addStroke(pill, PALETTE.BlueIce, 1, 0.35)
 
 			local knob = Instance.new("Frame")
 			knob.Size = UDim2.new(0, 16, 0, 16)
 			knob.Position = state and UDim2.new(1, -19, 0.5, -8) or UDim2.new(0, 3, 0.5, -8)
-			knob.BackgroundColor3 = state and Color3.fromRGB(220, 232, 248) or Color3.fromRGB(140, 148, 160)
+			knob.BackgroundColor3 = state and PALETTE.BlueIce or Color3.fromRGB(165, 178, 198)
 			knob.BorderSizePixel = 0
 			knob.Parent = pill
 			addCorner(knob, 8)
@@ -384,10 +457,12 @@ function Library:CreateWindow(config)
 			local api = {}
 			function api:Set(val)
 				state = (val == true)
-				pill.BackgroundColor3 = state and Color3.fromRGB(85, 110, 145) or Color3.fromRGB(45, 49, 58)
-				knob.BackgroundColor3 = state and Color3.fromRGB(220, 232, 248) or Color3.fromRGB(140, 148, 160)
-				TweenService:Create(knob, TweenInfo.new(0.14), {
-					Position = state and UDim2.new(1, -19, 0.5, -8) or UDim2.new(0, 3, 0.5, -8)
+				TweenService:Create(pill, TweenInfo.new(0.15), {
+					BackgroundColor3 = state and PALETTE.BlueElectric or Color3.fromRGB(42, 49, 64)
+				}):Play()
+				TweenService:Create(knob, TweenInfo.new(0.15), {
+					Position = state and UDim2.new(1, -19, 0.5, -8) or UDim2.new(0, 3, 0.5, -8),
+					BackgroundColor3 = state and PALETTE.BlueIce or Color3.fromRGB(165, 178, 198)
 				}):Play()
 			end
 
@@ -426,18 +501,25 @@ function Library:CreateWindow(config)
 			for _, bInfo in ipairs(buttonsList) do
 				local btn = Instance.new("TextButton")
 				btn.Size = UDim2.new(widthScale, 0, 1, 0)
-				btn.BackgroundColor3 = Color3.fromRGB(30, 33, 40)
+				btn.BackgroundColor3 = PALETTE.BgCard
 				btn.BorderSizePixel = 0
 				btn.Text = bInfo.Name or "Button"
-				btn.TextColor3 = Color3.fromRGB(235, 238, 244)
+				btn.TextColor3 = PALETTE.TextPrimary
 				btn.Font = Enum.Font.GothamMedium
 				btn.TextSize = 13
 				btn.Parent = row
 				addCorner(btn, 8)
-				addStroke(btn, bInfo.StrokeColor or Color3.fromRGB(90, 112, 142), 1.1, 0.42)
+				addSoftPanelGradient(btn, Color3.fromRGB(36, 48, 70), Color3.fromRGB(23, 28, 40), 120)
+				addStroke(btn, bInfo.StrokeColor or PALETTE.BlueBright, 1.1, 0.35)
 				addTextConstraint(btn, 9, 14)
 
 				btn.MouseButton1Click:Connect(function()
+					TweenService:Create(btn, TweenInfo.new(0.08), { BackgroundColor3 = PALETTE.BlueElectric }):Play()
+					task.delay(0.1, function()
+						if btn and btn.Parent then
+							TweenService:Create(btn, TweenInfo.new(0.14), { BackgroundColor3 = PALETTE.BgCard }):Play()
+						end
+					end)
 					if type(bInfo.Callback) == "function" then
 						bInfo.Callback()
 					end
@@ -454,20 +536,21 @@ function Library:CreateWindow(config)
 
 			local card = Instance.new("Frame")
 			card.Size = UDim2.new(1, -4, 0, 44)
-			card.BackgroundColor3 = Color3.fromRGB(28, 31, 37)
+			card.BackgroundColor3 = PALETTE.BgCard
 			card.BorderSizePixel = 0
 			card.LayoutOrder = itemOrder
 			itemOrder += 1
 			card.Parent = page
 			addCorner(card, 8)
-			addStroke(card, Color3.fromRGB(78, 92, 112), 1, 0.55)
+			addSoftPanelGradient(card, Color3.fromRGB(36, 46, 66), Color3.fromRGB(24, 29, 41), 90)
+			addStroke(card, PALETTE.BlueBright, 1, 0.5)
 
 			local title = Instance.new("TextLabel")
 			title.Size = UDim2.new(0.6, -12, 0, 18)
 			title.Position = UDim2.new(0, 12, 0, 3)
 			title.BackgroundTransparency = 1
 			title.Text = opts.Name or "Slider"
-			title.TextColor3 = Color3.fromRGB(235, 238, 244)
+			title.TextColor3 = PALETTE.TextPrimary
 			title.TextXAlignment = Enum.TextXAlignment.Left
 			title.Font = Enum.Font.GothamMedium
 			title.TextSize = 12
@@ -479,9 +562,9 @@ function Library:CreateWindow(config)
 			valLbl.Position = UDim2.new(0.65, 0, 0, 3)
 			valLbl.BackgroundTransparency = 1
 			valLbl.Text = tostring(value)
-			valLbl.TextColor3 = Color3.fromRGB(185, 192, 204)
+			valLbl.TextColor3 = PALETTE.BlueIce
 			valLbl.TextXAlignment = Enum.TextXAlignment.Right
-			valLbl.Font = Enum.Font.GothamMedium
+			valLbl.Font = Enum.Font.GothamBold
 			valLbl.TextSize = 12
 			valLbl.Parent = card
 			addTextConstraint(valLbl, 8, 13)
@@ -489,7 +572,7 @@ function Library:CreateWindow(config)
 			local barBg = Instance.new("TextButton")
 			barBg.Size = UDim2.new(1, -24, 0, 6)
 			barBg.Position = UDim2.new(0, 12, 1, -15)
-			barBg.BackgroundColor3 = Color3.fromRGB(52, 58, 68)
+			barBg.BackgroundColor3 = Color3.fromRGB(45, 55, 75)
 			barBg.BorderSizePixel = 0
 			barBg.Text = ""
 			barBg.Parent = card
@@ -497,17 +580,29 @@ function Library:CreateWindow(config)
 
 			local fill = Instance.new("Frame")
 			local initAlpha = (maxVal > minVal) and ((value - minVal) / (maxVal - minVal)) or 0
-			fill.Size = UDim2.new(math.clamp(initAlpha, 0, 1), 0, 1, 0)
-			fill.BackgroundColor3 = Color3.fromRGB(130, 158, 198)
+			local clampedInit = math.clamp(initAlpha, 0, 1)
+			fill.Size = UDim2.new(clampedInit, 0, 1, 0)
+			fill.BackgroundColor3 = PALETTE.BlueBright
 			fill.BorderSizePixel = 0
 			fill.Parent = barBg
 			addCorner(fill, 3)
+
+			local thumb = Instance.new("Frame")
+			thumb.Size = UDim2.new(0, 14, 0, 14)
+			thumb.Position = UDim2.new(clampedInit, -7, 0.5, -7)
+			thumb.BackgroundColor3 = PALETTE.BlueIce
+			thumb.BorderSizePixel = 0
+			thumb.Parent = barBg
+			addCorner(thumb, 7)
+			addStroke(thumb, PALETTE.BlueElectric, 1.5, 0.1)
 
 			local api = {}
 			function api:Set(newVal)
 				value = math.clamp(newVal, minVal, maxVal)
 				local alpha = (maxVal > minVal) and ((value - minVal) / (maxVal - minVal)) or 0
-				fill.Size = UDim2.new(math.clamp(alpha, 0, 1), 0, 1, 0)
+				local cAlpha = math.clamp(alpha, 0, 1)
+				fill.Size = UDim2.new(cAlpha, 0, 1, 0)
+				thumb.Position = UDim2.new(cAlpha, -7, 0.5, -7)
 				valLbl.Text = tostring(math.floor(value * 100) / 100)
 			end
 
@@ -554,19 +649,19 @@ function Library:CreateWindow(config)
 			opts = opts or {}
 			local box = Instance.new("TextBox")
 			box.Size = UDim2.new(1, -4, 0, 32)
-			box.BackgroundColor3 = Color3.fromRGB(32, 35, 42)
+			box.BackgroundColor3 = PALETTE.BgCard
 			box.BorderSizePixel = 0
 			box.LayoutOrder = itemOrder
 			itemOrder += 1
 			box.PlaceholderText = opts.Placeholder or "Enter text..."
-			box.PlaceholderColor3 = Color3.fromRGB(150, 158, 170)
+			box.PlaceholderColor3 = Color3.fromRGB(145, 162, 190)
 			box.Text = opts.Default or ""
-			box.TextColor3 = Color3.fromRGB(240, 243, 248)
+			box.TextColor3 = PALETTE.TextPrimary
 			box.Font = Enum.Font.Gotham
 			box.TextSize = 11
 			box.Parent = page
 			addCorner(box, 7)
-			addStroke(box, Color3.fromRGB(80, 95, 115), 1, 0.5)
+			addStroke(box, PALETTE.BlueBright, 1, 0.45)
 
 			box.FocusLost:Connect(function(enterPressed)
 				if type(opts.Callback) == "function" then
@@ -584,18 +679,19 @@ function Library:CreateWindow(config)
 
 			local headerBtn = Instance.new("TextButton")
 			headerBtn.Size = UDim2.new(1, -4, 0, 30)
-			headerBtn.BackgroundColor3 = Color3.fromRGB(32, 35, 42)
+			headerBtn.BackgroundColor3 = PALETTE.BgCard
 			headerBtn.BorderSizePixel = 0
 			headerBtn.LayoutOrder = itemOrder
 			itemOrder += 1
 			headerBtn.Text = "  ▶  " .. (opts.Name or "Dropdown")
-			headerBtn.TextColor3 = Color3.fromRGB(235, 238, 245)
+			headerBtn.TextColor3 = PALETTE.TextPrimary
 			headerBtn.TextXAlignment = Enum.TextXAlignment.Left
 			headerBtn.Font = Enum.Font.GothamBold
 			headerBtn.TextSize = 11
 			headerBtn.Parent = page
 			addCorner(headerBtn, 7)
-			addStroke(headerBtn, Color3.fromRGB(82, 96, 118), 1, 0.5)
+			addSoftPanelGradient(headerBtn, Color3.fromRGB(36, 46, 66), Color3.fromRGB(24, 29, 41), 90)
+			addStroke(headerBtn, PALETTE.BlueBright, 1, 0.45)
 
 			local container = Instance.new("Frame")
 			container.Size = UDim2.new(1, -4, 0, 0)
@@ -614,14 +710,15 @@ function Library:CreateWindow(config)
 			for _, optText in ipairs(options) do
 				local itemBtn = Instance.new("TextButton")
 				itemBtn.Size = UDim2.new(1, 0, 0, 24)
-				itemBtn.BackgroundColor3 = Color3.fromRGB(27, 29, 35)
+				itemBtn.BackgroundColor3 = PALETTE.BgSidebar
 				itemBtn.BorderSizePixel = 0
 				itemBtn.Text = tostring(optText)
-				itemBtn.TextColor3 = Color3.fromRGB(215, 220, 230)
+				itemBtn.TextColor3 = PALETTE.TextSecondary
 				itemBtn.Font = Enum.Font.GothamMedium
 				itemBtn.TextSize = 10
 				itemBtn.Parent = container
 				addCorner(itemBtn, 6)
+				addStroke(itemBtn, PALETTE.BlueElectric, 1, 0.65)
 
 				itemBtn.MouseButton1Click:Connect(function()
 					headerBtn.Text = (expanded and "  ▼  " or "  ▶  ") .. (opts.Name or "Dropdown") .. " (" .. tostring(optText) .. ")"
@@ -646,7 +743,7 @@ function Library:CreateWindow(config)
 			lbl.LayoutOrder = itemOrder
 			itemOrder += 1
 			lbl.Text = textStr or ""
-			lbl.TextColor3 = Color3.fromRGB(165, 174, 188)
+			lbl.TextColor3 = PALETTE.TextSecondary
 			lbl.TextXAlignment = Enum.TextXAlignment.Left
 			lbl.Font = Enum.Font.GothamMedium
 			lbl.TextSize = 11

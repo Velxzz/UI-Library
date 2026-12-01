@@ -6,18 +6,17 @@ local LocalPlayer = Players.LocalPlayer
 
 local Library = {}
 
-local PALETTE = {
-	BgMain = Color3.fromRGB(16, 20, 28),
-	BgSidebar = Color3.fromRGB(20, 25, 35),
-	BgContent = Color3.fromRGB(22, 27, 38),
-	BgCard = Color3.fromRGB(28, 34, 48),
-	BgCardHover = Color3.fromRGB(35, 43, 60),
-	TextPrimary = Color3.fromRGB(242, 247, 255),
-	TextSecondary = Color3.fromRGB(172, 188, 214),
-	BlueBright = Color3.fromRGB(90, 210, 255),
-	BlueElectric = Color3.fromRGB(45, 135, 255),
-	BlueRoyal = Color3.fromRGB(25, 85, 215),
-	BlueIce = Color3.fromRGB(155, 232, 255)
+local THEME = {
+	VoidBlack = Color3.fromRGB(7, 9, 14),
+	DeepNavy = Color3.fromRGB(11, 16, 26),
+	MidnightBlue = Color3.fromRGB(16, 25, 42),
+	SoftBlueGlow = Color3.fromRGB(42, 92, 168),
+	BrightBlueAccent = Color3.fromRGB(78, 152, 245),
+	TextMain = Color3.fromRGB(238, 244, 255),
+	TextMuted = Color3.fromRGB(158, 174, 202),
+	OutlineBlack = Color3.fromRGB(8, 10, 15),
+	OutlineBlueA = Color3.fromRGB(58, 138, 240),
+	OutlineBlueB = Color3.fromRGB(92, 175, 255)
 }
 
 local function addCorner(inst, radius)
@@ -25,60 +24,6 @@ local function addCorner(inst, radius)
 	c.CornerRadius = UDim.new(0, radius or 8)
 	c.Parent = inst
 	return c
-end
-
-local function addStroke(inst, color, thickness, transparency)
-	local s = Instance.new("UIStroke")
-	s.Color = color or PALETTE.BlueElectric
-	s.Thickness = thickness or 1.2
-	s.Transparency = transparency or 0.35
-	s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	s.Parent = inst
-	return s
-end
-
--- Outline gradasi 4 titik biru yang berputar mengelilingi elemen
-local function addRotatingBlueOutline(inst, thickness, speedDegPerSec, transparency)
-	local stroke = Instance.new("UIStroke")
-	stroke.Thickness = thickness or 2
-	stroke.Transparency = transparency or 0.08
-	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
-	stroke.LineJoinMode = Enum.LineJoinMode.Round
-	stroke.Color = Color3.fromRGB(255, 255, 255)
-	stroke.Parent = inst
-
-	local grad = Instance.new("UIGradient")
-	grad.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0.00, PALETTE.BlueIce),
-		ColorSequenceKeypoint.new(0.33, PALETTE.BlueBright),
-		ColorSequenceKeypoint.new(0.67, PALETTE.BlueElectric),
-		ColorSequenceKeypoint.new(1.00, PALETTE.BlueRoyal)
-	})
-	grad.Rotation = 0
-	grad.Parent = stroke
-
-	local speed = speedDegPerSec or 75
-	local conn
-	conn = RunService.RenderStepped:Connect(function(dt)
-		if not inst or not inst.Parent then
-			if conn then conn:Disconnect() end
-			return
-		end
-		grad.Rotation = (grad.Rotation + speed * dt) % 360
-	end)
-
-	return stroke, grad
-end
-
-local function addSoftPanelGradient(inst, c1, c2, rot)
-	local g = Instance.new("UIGradient")
-	g.Color = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, c1 or Color3.fromRGB(32, 42, 62)),
-		ColorSequenceKeypoint.new(1, c2 or Color3.fromRGB(18, 22, 32))
-	})
-	g.Rotation = rot or 135
-	g.Parent = inst
-	return g
 end
 
 local function addTextConstraint(textObj, minSize, maxSize)
@@ -89,6 +34,56 @@ local function addTextConstraint(textObj, minSize, maxSize)
 	constraint.MinTextSize = minSize or 8
 	constraint.MaxTextSize = maxSize or (textObj.TextSize or 14)
 	constraint.Parent = textObj
+end
+
+local function applySmoothBlueFillGradient(inst, rotationDeg, transparency)
+	local grad = inst:FindFirstChildOfClass("UIGradient") or Instance.new("UIGradient")
+	grad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0.00, THEME.VoidBlack),
+		ColorSequenceKeypoint.new(0.28, THEME.DeepNavy),
+		ColorSequenceKeypoint.new(0.62, THEME.MidnightBlue),
+		ColorSequenceKeypoint.new(1.00, THEME.SoftBlueGlow)
+	})
+	grad.Transparency = NumberSequence.new(transparency or 0)
+	grad.Rotation = rotationDeg or 135
+	grad.Parent = inst
+	return grad
+end
+
+local function applyTwoPointRotatingBlueOutline(inst, thickness, speedDegPerSec, transparency)
+	local stroke = inst:FindFirstChildOfClass("UIStroke") or Instance.new("UIStroke")
+	stroke.Thickness = thickness or 2
+	stroke.Transparency = transparency or 0.05
+	stroke.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
+	stroke.LineJoinMode = Enum.LineJoinMode.Round
+	stroke.Color = Color3.fromRGB(255, 255, 255)
+	stroke.Parent = inst
+
+	local grad = stroke:FindFirstChildOfClass("UIGradient") or Instance.new("UIGradient")
+	grad.Color = ColorSequence.new({
+		ColorSequenceKeypoint.new(0.00, THEME.OutlineBlack),
+		ColorSequenceKeypoint.new(0.18, THEME.OutlineBlack),
+		ColorSequenceKeypoint.new(0.25, THEME.OutlineBlueA),
+		ColorSequenceKeypoint.new(0.32, THEME.OutlineBlack),
+		ColorSequenceKeypoint.new(0.68, THEME.OutlineBlack),
+		ColorSequenceKeypoint.new(0.75, THEME.OutlineBlueB),
+		ColorSequenceKeypoint.new(0.82, THEME.OutlineBlack),
+		ColorSequenceKeypoint.new(1.00, THEME.OutlineBlack)
+	})
+	grad.Rotation = 0
+	grad.Parent = stroke
+
+	local speed = speedDegPerSec or 70
+	local conn
+	conn = RunService.RenderStepped:Connect(function(dt)
+		if not inst or not inst.Parent then
+			if conn then conn:Disconnect() end
+			return
+		end
+		grad.Rotation = (grad.Rotation + speed * dt) % 360
+	end)
+
+	return stroke, grad
 end
 
 local function makeDraggable(dragHandle, targetFrame, lockChecker)
@@ -132,9 +127,10 @@ end
 function Library:CreateWindow(config)
 	config = config or {}
 	local logoId = config.Logo or ""
-	local guiName = config.Name or "MartenUILib"
+	local guiName = config.Name or "MartenLibUI"
 	local isLocked = config.Locked or false
-	local outlineSpeed = config.OutlineSpeed or 80
+	local outlineSpeed = config.OutlineSpeed or 70
+	local onDestroyCallback = config.OnDestroy
 
 	local parentContainer
 	if gethui then
@@ -158,22 +154,28 @@ function Library:CreateWindow(config)
 	screenScale.Scale = 1
 	screenScale.Parent = screenGui
 
-	-- Top Pill Toggle ("Menu")
+	local pillDefaultSize = UDim2.new(0, 134, 0, 38)
+	local pillDefaultPos = UDim2.new(0.5, -67, 0, 26)
+	local mainDefaultSize = UDim2.new(0, 560, 0, 320)
+	local mainDefaultPos = UDim2.new(0.5, -280, 0.5, -135)
+
+	-- Dynamic Island Shortcut Pill
 	local menuPill = Instance.new("TextButton")
 	menuPill.Name = "MenuPill"
-	menuPill.Size = UDim2.new(0, 134, 0, 38)
-	menuPill.Position = UDim2.new(0.5, -67, 0, 26)
-	menuPill.BackgroundColor3 = PALETTE.BgSidebar
+	menuPill.Size = pillDefaultSize
+	menuPill.Position = pillDefaultPos
+	menuPill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 	menuPill.BorderSizePixel = 0
 	menuPill.Text = "    Menu"
-	menuPill.TextColor3 = PALETTE.TextPrimary
+	menuPill.TextColor3 = THEME.TextMain
 	menuPill.Font = Enum.Font.GothamBold
 	menuPill.TextSize = 15
 	menuPill.Active = true
+	menuPill.Visible = (config.Visible == false)
 	menuPill.Parent = screenGui
-	addCorner(menuPill, 19)
-	addSoftPanelGradient(menuPill, Color3.fromRGB(36, 48, 72), Color3.fromRGB(18, 22, 32), 90)
-	addRotatingBlueOutline(menuPill, 1.6, outlineSpeed, 0.15)
+	local pillCorner = addCorner(menuPill, 19)
+	applySmoothBlueFillGradient(menuPill, 90, 0)
+	applyTwoPointRotatingBlueOutline(menuPill, 1.7, outlineSpeed, 0.08)
 	addTextConstraint(menuPill, 11, 16)
 
 	local pillLogo = Instance.new("ImageLabel")
@@ -188,16 +190,17 @@ function Library:CreateWindow(config)
 	-- Main Window
 	local mainFrame = Instance.new("Frame")
 	mainFrame.Name = "MainFrame"
-	mainFrame.Size = UDim2.new(0, 560, 0, 320)
-	mainFrame.Position = UDim2.new(0.5, -280, 0.5, -135)
-	mainFrame.BackgroundColor3 = PALETTE.BgMain
+	mainFrame.Size = mainDefaultSize
+	mainFrame.Position = mainDefaultPos
+	mainFrame.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 	mainFrame.BorderSizePixel = 0
 	mainFrame.Active = true
+	mainFrame.ClipsDescendants = true
 	mainFrame.Visible = (config.Visible ~= false)
 	mainFrame.Parent = screenGui
 	addCorner(mainFrame, 14)
-	addSoftPanelGradient(mainFrame, Color3.fromRGB(28, 36, 54), Color3.fromRGB(14, 17, 24), 135)
-	addRotatingBlueOutline(mainFrame, 2, outlineSpeed, 0.05)
+	applySmoothBlueFillGradient(mainFrame, 135, 0)
+	applyTwoPointRotatingBlueOutline(mainFrame, 2.2, outlineSpeed, 0.04)
 
 	local frameScale = Instance.new("UIScale")
 	frameScale.Scale = 1
@@ -207,16 +210,59 @@ function Library:CreateWindow(config)
 		return isLocked
 	end)
 
-	-- Sidebar
+	-- Top-Right Window Controls ("-" Minimize & "X" Destroy)
+	local topRightControls = Instance.new("Frame")
+	topRightControls.Name = "TopRightControls"
+	topRightControls.Size = UDim2.new(0, 52, 0, 24)
+	topRightControls.Position = UDim2.new(1, -60, 0, 8)
+	topRightControls.BackgroundTransparency = 1
+	topRightControls.ZIndex = 15
+	topRightControls.Parent = mainFrame
+
+	local minimizeBtn = Instance.new("TextButton")
+	minimizeBtn.Name = "MinimizeBtn"
+	minimizeBtn.Size = UDim2.new(0, 24, 0, 24)
+	minimizeBtn.Position = UDim2.new(0, 0, 0, 0)
+	minimizeBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	minimizeBtn.BorderSizePixel = 0
+	minimizeBtn.Text = "-"
+	minimizeBtn.TextColor3 = THEME.TextMain
+	minimizeBtn.Font = Enum.Font.GothamBold
+	minimizeBtn.TextSize = 15
+	minimizeBtn.ZIndex = 16
+	minimizeBtn.Parent = topRightControls
+	addCorner(minimizeBtn, 6)
+	applySmoothBlueFillGradient(minimizeBtn, 120, 0.05)
+	applyTwoPointRotatingBlueOutline(minimizeBtn, 1.25, outlineSpeed, 0.2)
+	addTextConstraint(minimizeBtn, 11, 16)
+
+	local destroyBtn = Instance.new("TextButton")
+	destroyBtn.Name = "DestroyBtn"
+	destroyBtn.Size = UDim2.new(0, 24, 0, 24)
+	destroyBtn.Position = UDim2.new(0, 28, 0, 0)
+	destroyBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
+	destroyBtn.BorderSizePixel = 0
+	destroyBtn.Text = "X"
+	destroyBtn.TextColor3 = THEME.TextMain
+	destroyBtn.Font = Enum.Font.GothamBold
+	destroyBtn.TextSize = 12
+	destroyBtn.ZIndex = 16
+	destroyBtn.Parent = topRightControls
+	addCorner(destroyBtn, 6)
+	applySmoothBlueFillGradient(destroyBtn, 120, 0.05)
+	applyTwoPointRotatingBlueOutline(destroyBtn, 1.25, outlineSpeed, 0.2)
+	addTextConstraint(destroyBtn, 10, 14)
+
+	-- Left Sidebar
 	local sidebar = Instance.new("Frame")
 	sidebar.Name = "Sidebar"
 	sidebar.Size = UDim2.new(0, 142, 1, 0)
-	sidebar.BackgroundColor3 = PALETTE.BgSidebar
+	sidebar.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 	sidebar.BorderSizePixel = 0
 	sidebar.Parent = mainFrame
 	addCorner(sidebar, 14)
-	addSoftPanelGradient(sidebar, Color3.fromRGB(34, 45, 68), Color3.fromRGB(18, 22, 31), 180)
-	addStroke(sidebar, PALETTE.BlueElectric, 1, 0.45)
+	applySmoothBlueFillGradient(sidebar, 180, 0.05)
+	applyTwoPointRotatingBlueOutline(sidebar, 1.4, outlineSpeed, 0.15)
 
 	local brandLogo = Instance.new("ImageLabel")
 	brandLogo.Name = "BrandLogo"
@@ -239,38 +285,232 @@ function Library:CreateWindow(config)
 	tabLayout.Padding = UDim.new(0, 6)
 	tabLayout.Parent = tabList
 
-	-- Content Panel
+	-- Content Viewport
 	local contentPanel = Instance.new("Frame")
 	contentPanel.Name = "ContentPanel"
 	contentPanel.Size = UDim2.new(1, -158, 1, -20)
 	contentPanel.Position = UDim2.new(0, 150, 0, 10)
-	contentPanel.BackgroundColor3 = PALETTE.BgContent
+	contentPanel.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 	contentPanel.BorderSizePixel = 0
+	contentPanel.ClipsDescendants = true
 	contentPanel.Parent = mainFrame
 	addCorner(contentPanel, 10)
-	addSoftPanelGradient(contentPanel, Color3.fromRGB(30, 39, 58), Color3.fromRGB(19, 23, 33), 145)
-	addStroke(contentPanel, PALETTE.BlueBright, 1, 0.48)
+	applySmoothBlueFillGradient(contentPanel, 145, 0.05)
+	applyTwoPointRotatingBlueOutline(contentPanel, 1.5, outlineSpeed, 0.12)
 
-	local tabs = {}
+	local orderedTabNames = {}
+	local pages = {}
 	local tabButtons = {}
-	local firstTabName = nil
+	local currentActiveTab = nil
+	local transitionToken = 0
+	local islandMorphToken = 0
+	local isExpandedState = (config.Visible ~= false)
 
-	local function selectTab(name)
-		for tName, page in pairs(tabs) do
-			page.Visible = (tName == name)
-			local btn = tabButtons[tName]
-			if btn then
-				local active = (tName == name)
-				TweenService:Create(btn, TweenInfo.new(0.16), {
-					BackgroundColor3 = active and Color3.fromRGB(48, 108, 196) or PALETTE.BgCard,
-					TextColor3 = active and PALETTE.TextPrimary or PALETTE.TextSecondary
-				}):Play()
+	local function setInnerContentVisible(vis)
+		sidebar.Visible = vis
+		contentPanel.Visible = vis
+		topRightControls.Visible = vis
+	end
+	setInnerContentVisible(isExpandedState)
+
+	local function highlightTabButton(activeName)
+		for name, btn in pairs(tabButtons) do
+			local isSel = (name == activeName)
+			TweenService:Create(btn, TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out), {
+				TextColor3 = isSel and THEME.TextMain or THEME.TextMuted
+			}):Play()
+			local btnGrad = btn:FindFirstChildOfClass("UIGradient")
+			if btnGrad then
+				btnGrad.Color = isSel and ColorSequence.new({
+					ColorSequenceKeypoint.new(0.00, THEME.MidnightBlue),
+					ColorSequenceKeypoint.new(0.50, THEME.SoftBlueGlow),
+					ColorSequenceKeypoint.new(1.00, THEME.BrightBlueAccent)
+				}) or ColorSequence.new({
+					ColorSequenceKeypoint.new(0.00, THEME.VoidBlack),
+					ColorSequenceKeypoint.new(0.55, THEME.DeepNavy),
+					ColorSequenceKeypoint.new(1.00, THEME.MidnightBlue)
+				})
 			end
 		end
 	end
 
+	local function getTabIndex(name)
+		for i, n in ipairs(orderedTabNames) do
+			if n == name then return i end
+		end
+		return 1
+	end
+
+	local function scrollToTabSequential(targetName)
+		if not pages[targetName] then return end
+		transitionToken += 1
+		local myToken = transitionToken
+		highlightTabButton(targetName)
+
+		if not currentActiveTab then
+			for n, p in pairs(pages) do
+				p.Visible = (n == targetName)
+				p.Position = UDim2.new(0, 9, 0, 9)
+			end
+			currentActiveTab = targetName
+			return
+		end
+
+		if currentActiveTab == targetName then return end
+
+		local fromIdx = getTabIndex(currentActiveTab)
+		local toIdx = getTabIndex(targetName)
+		local stepDir = (toIdx > fromIdx) and 1 or -1
+
+		local path = {}
+		local idx = fromIdx
+		while idx ~= toIdx do
+			idx += stepDir
+			local candidateName = orderedTabNames[idx]
+			if candidateName and pages[candidateName] then
+				table.insert(path, candidateName)
+			end
+		end
+
+		local stepCount = math.max(1, #path)
+		local perStepDuration = math.clamp(0.16 / math.sqrt(stepCount), 0.055, 0.16)
+
+		for _, nextName in ipairs(path) do
+			if myToken ~= transitionToken then return end
+			local prevPage = pages[currentActiveTab]
+			local nextPage = pages[nextName]
+			if not prevPage or not nextPage then break end
+
+			local enterOffsetY = (stepDir > 0) and 220 or -220
+			local exitOffsetY = (stepDir > 0) and -220 or 220
+
+			nextPage.Position = UDim2.new(0, 9, 0, 9 + enterOffsetY)
+			nextPage.Visible = true
+
+			local tweenInfo = TweenInfo.new(perStepDuration, Enum.EasingStyle.Sine, Enum.EasingDirection.InOut)
+			local tOut = TweenService:Create(prevPage, tweenInfo, {
+				Position = UDim2.new(0, 9, 0, 9 + exitOffsetY)
+			})
+			local tIn = TweenService:Create(nextPage, tweenInfo, {
+				Position = UDim2.new(0, 9, 0, 9)
+			})
+
+			tOut:Play()
+			tIn:Play()
+			tIn.Completed:Wait()
+
+			if myToken ~= transitionToken then return end
+			prevPage.Visible = false
+			prevPage.Position = UDim2.new(0, 9, 0, 9)
+			currentActiveTab = nextName
+		end
+	end
+
+	local function setDynamicIslandExpanded(expand)
+		if isExpandedState == expand then return end
+		isExpandedState = expand
+		islandMorphToken += 1
+		local myToken = islandMorphToken
+
+		local vp = (workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize) or screenGui.AbsoluteSize
+		local s = screenScale.Scale
+		local fScale = frameScale.Scale
+
+		local targetW = mainDefaultSize.X.Offset * fScale
+		local targetH = mainDefaultSize.Y.Offset * fScale
+		local targetX = (mainDefaultPos.X.Scale * (vp.X / s)) + mainDefaultPos.X.Offset
+		local targetY = (mainDefaultPos.Y.Scale * (vp.Y / s)) + mainDefaultPos.Y.Offset
+
+		local pillW = pillDefaultSize.X.Offset
+		local pillH = pillDefaultSize.Y.Offset
+		local pillX = (pillDefaultPos.X.Scale * (vp.X / s)) + pillDefaultPos.X.Offset
+		local pillY = (pillDefaultPos.Y.Scale * (vp.Y / s)) + pillDefaultPos.Y.Offset
+
+		if expand then
+			menuPill.TextTransparency = 1
+			pillLogo.ImageTransparency = 1
+			menuPill.Visible = true
+			menuPill.Size = UDim2.new(0, pillW, 0, pillH)
+			menuPill.Position = UDim2.new(0, pillX, 0, pillY)
+			pillCorner.CornerRadius = UDim.new(0, 19)
+
+			mainFrame.Visible = false
+			setInnerContentVisible(false)
+
+			local expandInfo = TweenInfo.new(0.34, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
+			local tSize = TweenService:Create(menuPill, expandInfo, {
+				Size = UDim2.new(0, targetW, 0, targetH),
+				Position = UDim2.new(0, targetX, 0, targetY)
+			})
+			local tCorner = TweenService:Create(pillCorner, expandInfo, {
+				CornerRadius = UDim.new(0, 14)
+			})
+
+			tSize:Play()
+			tCorner:Play()
+			tSize.Completed:Wait()
+
+			if myToken ~= islandMorphToken then return end
+			mainFrame.Size = UDim2.new(0, mainDefaultSize.X.Offset, 0, mainDefaultSize.Y.Offset)
+			mainFrame.Position = UDim2.new(0, targetX, 0, targetY)
+			mainFrame.Visible = true
+			setInnerContentVisible(true)
+			menuPill.Visible = false
+			menuPill.Size = pillDefaultSize
+			menuPill.Position = pillDefaultPos
+			pillCorner.CornerRadius = UDim.new(0, 19)
+			menuPill.TextTransparency = 0
+			pillLogo.ImageTransparency = 0
+		else
+			local curAbsPos = mainFrame.AbsolutePosition / s
+			local curAbsSize = mainFrame.AbsoluteSize / s
+
+			menuPill.Visible = false
+			setInnerContentVisible(false)
+			mainFrame.Visible = true
+			mainFrame.Position = UDim2.new(0, curAbsPos.X, 0, curAbsPos.Y)
+			mainFrame.Size = UDim2.new(0, curAbsSize.X, 0, curAbsSize.Y)
+
+			local collapseInfo = TweenInfo.new(0.28, Enum.EasingStyle.Quint, Enum.EasingDirection.InOut)
+			local tCollapse = TweenService:Create(mainFrame, collapseInfo, {
+				Size = UDim2.new(0, pillW, 0, pillH),
+				Position = UDim2.new(0, pillX, 0, pillY)
+			})
+
+			tCollapse:Play()
+			tCollapse.Completed:Wait()
+
+			if myToken ~= islandMorphToken then return end
+			mainFrame.Visible = false
+			mainFrame.Size = mainDefaultSize
+			mainFrame.Position = mainDefaultPos
+			setInnerContentVisible(true)
+
+			menuPill.Size = pillDefaultSize
+			menuPill.Position = pillDefaultPos
+			pillCorner.CornerRadius = UDim.new(0, 19)
+			menuPill.TextTransparency = 1
+			pillLogo.ImageTransparency = 1
+			menuPill.Visible = true
+
+			TweenService:Create(menuPill, TweenInfo.new(0.14), { TextTransparency = 0 }):Play()
+			TweenService:Create(pillLogo, TweenInfo.new(0.14), { ImageTransparency = 0 }):Play()
+		end
+	end
+
 	menuPill.MouseButton1Click:Connect(function()
-		mainFrame.Visible = not mainFrame.Visible
+		setDynamicIslandExpanded(true)
+	end)
+
+	minimizeBtn.MouseButton1Click:Connect(function()
+		setDynamicIslandExpanded(false)
+	end)
+
+	destroyBtn.MouseButton1Click:Connect(function()
+		if type(onDestroyCallback) == "function" then
+			pcall(onDestroyCallback)
+		end
+		screenGui:Destroy()
 	end)
 
 	local function updateScale()
@@ -301,7 +541,7 @@ function Library:CreateWindow(config)
 	end
 
 	function windowObj:SetVisible(state)
-		mainFrame.Visible = (state == true)
+		setDynamicIslandExpanded(state == true)
 	end
 
 	function windowObj:SetLogo(newLogoId)
@@ -311,6 +551,9 @@ function Library:CreateWindow(config)
 	end
 
 	function windowObj:Destroy()
+		if type(onDestroyCallback) == "function" then
+			pcall(onDestroyCallback)
+		end
 		screenGui:Destroy()
 	end
 
@@ -321,10 +564,10 @@ function Library:CreateWindow(config)
 
 		local btn = Instance.new("TextButton")
 		btn.Size = UDim2.new(1, 0, 0, 30)
-		btn.BackgroundColor3 = PALETTE.BgCard
+		btn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 		btn.BorderSizePixel = 0
 		btn.Text = "   " .. name
-		btn.TextColor3 = PALETTE.TextSecondary
+		btn.TextColor3 = THEME.TextMuted
 		btn.TextXAlignment = Enum.TextXAlignment.Left
 		btn.Font = Enum.Font.GothamMedium
 		btn.TextSize = 12
@@ -332,7 +575,8 @@ function Library:CreateWindow(config)
 		tabOrderCounter += 1
 		btn.Parent = tabList
 		addCorner(btn, 7)
-		addStroke(btn, PALETTE.BlueBright, 1, 0.55)
+		applySmoothBlueFillGradient(btn, 90, 0.05)
+		applyTwoPointRotatingBlueOutline(btn, 1.2, outlineSpeed, 0.25)
 		addTextConstraint(btn, 9, 13)
 
 		local page = Instance.new("ScrollingFrame")
@@ -341,7 +585,7 @@ function Library:CreateWindow(config)
 		page.BackgroundTransparency = 1
 		page.BorderSizePixel = 0
 		page.ScrollBarThickness = 3
-		page.ScrollBarImageColor3 = PALETTE.BlueBright
+		page.ScrollBarImageColor3 = THEME.BrightBlueAccent
 		page.CanvasSize = UDim2.new(0, 0, 0, 0)
 		page.Visible = false
 		page.Parent = contentPanel
@@ -355,12 +599,14 @@ function Library:CreateWindow(config)
 			page.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y + 12)
 		end)
 
-		tabs[name] = page
+		pages[name] = page
 		tabButtons[name] = btn
 
-		if not isExit and not firstTabName then
-			firstTabName = name
-			selectTab(name)
+		if not isExit then
+			table.insert(orderedTabNames, name)
+			if not currentActiveTab then
+				scrollToTabSequential(name)
+			end
 		end
 
 		btn.MouseButton1Click:Connect(function()
@@ -368,10 +614,10 @@ function Library:CreateWindow(config)
 				if type(tabConfig.Callback) == "function" then
 					tabConfig.Callback()
 				end
-				mainFrame.Visible = false
+				setDynamicIslandExpanded(false)
 				return
 			end
-			selectTab(name)
+			scrollToTabSequential(name)
 			if type(tabConfig.Callback) == "function" then
 				tabConfig.Callback()
 			end
@@ -392,7 +638,7 @@ function Library:CreateWindow(config)
 			lbl.Size = UDim2.new(1, 0, 1, 0)
 			lbl.BackgroundTransparency = 1
 			lbl.Text = string.upper(titleText or "SECTION")
-			lbl.TextColor3 = PALETTE.BlueIce
+			lbl.TextColor3 = THEME.TextMain
 			lbl.TextXAlignment = Enum.TextXAlignment.Left
 			lbl.Font = Enum.Font.GothamBold
 			lbl.TextSize = 11
@@ -402,7 +648,7 @@ function Library:CreateWindow(config)
 			local line = Instance.new("Frame")
 			line.Size = UDim2.new(1, 0, 0, 1)
 			line.Position = UDim2.new(0, 0, 1, -1)
-			line.BackgroundColor3 = PALETTE.BlueElectric
+			line.BackgroundColor3 = THEME.BrightBlueAccent
 			line.BackgroundTransparency = 0.45
 			line.BorderSizePixel = 0
 			line.Parent = wrap
@@ -415,21 +661,21 @@ function Library:CreateWindow(config)
 
 			local row = Instance.new("Frame")
 			row.Size = UDim2.new(1, -4, 0, 34)
-			row.BackgroundColor3 = PALETTE.BgCard
+			row.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 			row.BorderSizePixel = 0
 			row.LayoutOrder = itemOrder
 			itemOrder += 1
 			row.Parent = page
 			addCorner(row, 8)
-			addSoftPanelGradient(row, Color3.fromRGB(36, 46, 66), Color3.fromRGB(24, 29, 41), 90)
-			addStroke(row, PALETTE.BlueBright, 1, 0.5)
+			applySmoothBlueFillGradient(row, 110, 0.05)
+			applyTwoPointRotatingBlueOutline(row, 1.3, outlineSpeed, 0.22)
 
 			local lbl = Instance.new("TextLabel")
 			lbl.Size = UDim2.new(0.72, -12, 1, 0)
 			lbl.Position = UDim2.new(0, 12, 0, 0)
 			lbl.BackgroundTransparency = 1
 			lbl.Text = opts.Name or "Toggle"
-			lbl.TextColor3 = PALETTE.TextPrimary
+			lbl.TextColor3 = THEME.TextMain
 			lbl.TextXAlignment = Enum.TextXAlignment.Left
 			lbl.Font = Enum.Font.GothamMedium
 			lbl.TextSize = 13
@@ -439,17 +685,17 @@ function Library:CreateWindow(config)
 			local pill = Instance.new("TextButton")
 			pill.Size = UDim2.new(0, 44, 0, 22)
 			pill.Position = UDim2.new(1, -54, 0.5, -11)
-			pill.BackgroundColor3 = state and PALETTE.BlueElectric or Color3.fromRGB(42, 49, 64)
+			pill.BackgroundColor3 = state and THEME.BrightBlueAccent or THEME.MidnightBlue
 			pill.BorderSizePixel = 0
 			pill.Text = ""
 			pill.Parent = row
 			addCorner(pill, 11)
-			addStroke(pill, PALETTE.BlueIce, 1, 0.35)
+			applyTwoPointRotatingBlueOutline(pill, 1.2, outlineSpeed, 0.2)
 
 			local knob = Instance.new("Frame")
 			knob.Size = UDim2.new(0, 16, 0, 16)
 			knob.Position = state and UDim2.new(1, -19, 0.5, -8) or UDim2.new(0, 3, 0.5, -8)
-			knob.BackgroundColor3 = state and PALETTE.BlueIce or Color3.fromRGB(165, 178, 198)
+			knob.BackgroundColor3 = state and THEME.TextMain or THEME.TextMuted
 			knob.BorderSizePixel = 0
 			knob.Parent = pill
 			addCorner(knob, 8)
@@ -458,11 +704,11 @@ function Library:CreateWindow(config)
 			function api:Set(val)
 				state = (val == true)
 				TweenService:Create(pill, TweenInfo.new(0.15), {
-					BackgroundColor3 = state and PALETTE.BlueElectric or Color3.fromRGB(42, 49, 64)
+					BackgroundColor3 = state and THEME.BrightBlueAccent or THEME.MidnightBlue
 				}):Play()
 				TweenService:Create(knob, TweenInfo.new(0.15), {
 					Position = state and UDim2.new(1, -19, 0.5, -8) or UDim2.new(0, 3, 0.5, -8),
-					BackgroundColor3 = state and PALETTE.BlueIce or Color3.fromRGB(165, 178, 198)
+					BackgroundColor3 = state and THEME.TextMain or THEME.TextMuted
 				}):Play()
 			end
 
@@ -501,23 +747,23 @@ function Library:CreateWindow(config)
 			for _, bInfo in ipairs(buttonsList) do
 				local btn = Instance.new("TextButton")
 				btn.Size = UDim2.new(widthScale, 0, 1, 0)
-				btn.BackgroundColor3 = PALETTE.BgCard
+				btn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 				btn.BorderSizePixel = 0
 				btn.Text = bInfo.Name or "Button"
-				btn.TextColor3 = PALETTE.TextPrimary
+				btn.TextColor3 = THEME.TextMain
 				btn.Font = Enum.Font.GothamMedium
 				btn.TextSize = 13
 				btn.Parent = row
 				addCorner(btn, 8)
-				addSoftPanelGradient(btn, Color3.fromRGB(36, 48, 70), Color3.fromRGB(23, 28, 40), 120)
-				addStroke(btn, bInfo.StrokeColor or PALETTE.BlueBright, 1.1, 0.35)
+				applySmoothBlueFillGradient(btn, 120, 0.05)
+				applyTwoPointRotatingBlueOutline(btn, 1.35, outlineSpeed, 0.16)
 				addTextConstraint(btn, 9, 14)
 
 				btn.MouseButton1Click:Connect(function()
-					TweenService:Create(btn, TweenInfo.new(0.08), { BackgroundColor3 = PALETTE.BlueElectric }):Play()
-					task.delay(0.1, function()
+					TweenService:Create(btn, TweenInfo.new(0.12), { BackgroundColor3 = THEME.BrightBlueAccent }):Play()
+					task.delay(0.12, function()
 						if btn and btn.Parent then
-							TweenService:Create(btn, TweenInfo.new(0.14), { BackgroundColor3 = PALETTE.BgCard }):Play()
+							TweenService:Create(btn, TweenInfo.new(0.18), { BackgroundColor3 = Color3.fromRGB(255, 255, 255) }):Play()
 						end
 					end)
 					if type(bInfo.Callback) == "function" then
@@ -536,21 +782,21 @@ function Library:CreateWindow(config)
 
 			local card = Instance.new("Frame")
 			card.Size = UDim2.new(1, -4, 0, 44)
-			card.BackgroundColor3 = PALETTE.BgCard
+			card.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 			card.BorderSizePixel = 0
 			card.LayoutOrder = itemOrder
 			itemOrder += 1
 			card.Parent = page
 			addCorner(card, 8)
-			addSoftPanelGradient(card, Color3.fromRGB(36, 46, 66), Color3.fromRGB(24, 29, 41), 90)
-			addStroke(card, PALETTE.BlueBright, 1, 0.5)
+			applySmoothBlueFillGradient(card, 110, 0.05)
+			applyTwoPointRotatingBlueOutline(card, 1.3, outlineSpeed, 0.22)
 
 			local title = Instance.new("TextLabel")
 			title.Size = UDim2.new(0.6, -12, 0, 18)
 			title.Position = UDim2.new(0, 12, 0, 3)
 			title.BackgroundTransparency = 1
 			title.Text = opts.Name or "Slider"
-			title.TextColor3 = PALETTE.TextPrimary
+			title.TextColor3 = THEME.TextMain
 			title.TextXAlignment = Enum.TextXAlignment.Left
 			title.Font = Enum.Font.GothamMedium
 			title.TextSize = 12
@@ -562,7 +808,7 @@ function Library:CreateWindow(config)
 			valLbl.Position = UDim2.new(0.65, 0, 0, 3)
 			valLbl.BackgroundTransparency = 1
 			valLbl.Text = tostring(value)
-			valLbl.TextColor3 = PALETTE.BlueIce
+			valLbl.TextColor3 = THEME.OutlineBlueB
 			valLbl.TextXAlignment = Enum.TextXAlignment.Right
 			valLbl.Font = Enum.Font.GothamBold
 			valLbl.TextSize = 12
@@ -572,7 +818,7 @@ function Library:CreateWindow(config)
 			local barBg = Instance.new("TextButton")
 			barBg.Size = UDim2.new(1, -24, 0, 6)
 			barBg.Position = UDim2.new(0, 12, 1, -15)
-			barBg.BackgroundColor3 = Color3.fromRGB(45, 55, 75)
+			barBg.BackgroundColor3 = THEME.VoidBlack
 			barBg.BorderSizePixel = 0
 			barBg.Text = ""
 			barBg.Parent = card
@@ -582,19 +828,20 @@ function Library:CreateWindow(config)
 			local initAlpha = (maxVal > minVal) and ((value - minVal) / (maxVal - minVal)) or 0
 			local clampedInit = math.clamp(initAlpha, 0, 1)
 			fill.Size = UDim2.new(clampedInit, 0, 1, 0)
-			fill.BackgroundColor3 = PALETTE.BlueBright
+			fill.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 			fill.BorderSizePixel = 0
 			fill.Parent = barBg
 			addCorner(fill, 3)
+			applySmoothBlueFillGradient(fill, 0, 0)
 
 			local thumb = Instance.new("Frame")
 			thumb.Size = UDim2.new(0, 14, 0, 14)
 			thumb.Position = UDim2.new(clampedInit, -7, 0.5, -7)
-			thumb.BackgroundColor3 = PALETTE.BlueIce
+			thumb.BackgroundColor3 = THEME.OutlineBlueB
 			thumb.BorderSizePixel = 0
 			thumb.Parent = barBg
 			addCorner(thumb, 7)
-			addStroke(thumb, PALETTE.BlueElectric, 1.5, 0.1)
+			applyTwoPointRotatingBlueOutline(thumb, 1.4, outlineSpeed, 0.1)
 
 			local api = {}
 			function api:Set(newVal)
@@ -649,19 +896,20 @@ function Library:CreateWindow(config)
 			opts = opts or {}
 			local box = Instance.new("TextBox")
 			box.Size = UDim2.new(1, -4, 0, 32)
-			box.BackgroundColor3 = PALETTE.BgCard
+			box.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 			box.BorderSizePixel = 0
 			box.LayoutOrder = itemOrder
 			itemOrder += 1
 			box.PlaceholderText = opts.Placeholder or "Enter text..."
-			box.PlaceholderColor3 = Color3.fromRGB(145, 162, 190)
+			box.PlaceholderColor3 = THEME.TextMuted
 			box.Text = opts.Default or ""
-			box.TextColor3 = PALETTE.TextPrimary
+			box.TextColor3 = THEME.TextMain
 			box.Font = Enum.Font.Gotham
 			box.TextSize = 11
 			box.Parent = page
 			addCorner(box, 7)
-			addStroke(box, PALETTE.BlueBright, 1, 0.45)
+			applySmoothBlueFillGradient(box, 110, 0.05)
+			applyTwoPointRotatingBlueOutline(box, 1.25, outlineSpeed, 0.22)
 
 			box.FocusLost:Connect(function(enterPressed)
 				if type(opts.Callback) == "function" then
@@ -679,19 +927,19 @@ function Library:CreateWindow(config)
 
 			local headerBtn = Instance.new("TextButton")
 			headerBtn.Size = UDim2.new(1, -4, 0, 30)
-			headerBtn.BackgroundColor3 = PALETTE.BgCard
+			headerBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 			headerBtn.BorderSizePixel = 0
 			headerBtn.LayoutOrder = itemOrder
 			itemOrder += 1
 			headerBtn.Text = "  ▶  " .. (opts.Name or "Dropdown")
-			headerBtn.TextColor3 = PALETTE.TextPrimary
+			headerBtn.TextColor3 = THEME.TextMain
 			headerBtn.TextXAlignment = Enum.TextXAlignment.Left
 			headerBtn.Font = Enum.Font.GothamBold
 			headerBtn.TextSize = 11
 			headerBtn.Parent = page
 			addCorner(headerBtn, 7)
-			addSoftPanelGradient(headerBtn, Color3.fromRGB(36, 46, 66), Color3.fromRGB(24, 29, 41), 90)
-			addStroke(headerBtn, PALETTE.BlueBright, 1, 0.45)
+			applySmoothBlueFillGradient(headerBtn, 110, 0.05)
+			applyTwoPointRotatingBlueOutline(headerBtn, 1.25, outlineSpeed, 0.22)
 
 			local container = Instance.new("Frame")
 			container.Size = UDim2.new(1, -4, 0, 0)
@@ -710,15 +958,16 @@ function Library:CreateWindow(config)
 			for _, optText in ipairs(options) do
 				local itemBtn = Instance.new("TextButton")
 				itemBtn.Size = UDim2.new(1, 0, 0, 24)
-				itemBtn.BackgroundColor3 = PALETTE.BgSidebar
+				itemBtn.BackgroundColor3 = Color3.fromRGB(255, 255, 255)
 				itemBtn.BorderSizePixel = 0
 				itemBtn.Text = tostring(optText)
-				itemBtn.TextColor3 = PALETTE.TextSecondary
+				itemBtn.TextColor3 = THEME.TextMuted
 				itemBtn.Font = Enum.Font.GothamMedium
 				itemBtn.TextSize = 10
 				itemBtn.Parent = container
 				addCorner(itemBtn, 6)
-				addStroke(itemBtn, PALETTE.BlueElectric, 1, 0.65)
+				applySmoothBlueFillGradient(itemBtn, 90, 0.08)
+				applyTwoPointRotatingBlueOutline(itemBtn, 1.1, outlineSpeed, 0.3)
 
 				itemBtn.MouseButton1Click:Connect(function()
 					headerBtn.Text = (expanded and "  ▼  " or "  ▶  ") .. (opts.Name or "Dropdown") .. " (" .. tostring(optText) .. ")"
@@ -743,7 +992,7 @@ function Library:CreateWindow(config)
 			lbl.LayoutOrder = itemOrder
 			itemOrder += 1
 			lbl.Text = textStr or ""
-			lbl.TextColor3 = PALETTE.TextSecondary
+			lbl.TextColor3 = THEME.TextMuted
 			lbl.TextXAlignment = Enum.TextXAlignment.Left
 			lbl.Font = Enum.Font.GothamMedium
 			lbl.TextSize = 11
